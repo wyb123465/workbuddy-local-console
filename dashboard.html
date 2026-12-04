@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorkBuddy 控制台</title>
+<style>
+:root{
+  --bg:#0f1115;--panel:#171a21;--panel2:#1d212b;--line:#2a2f3a;--text:#e6e9ef;
+  --muted:#8b93a3;--green:#3fb96f;--red:#e5604f;--yellow:#d9a53a;--blue:#5b9dd9;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:20px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:20px;margin:0}
+.pill{padding:3px 12px;border-radius:99px;font-size:12px;border:1px solid var(--line)}
+.pill.ok{color:var(--green);border-color:var(--green)}
+.pill.down{color:var(--red);border-color:var(--red)}
+.muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{font-size:15px;margin:0 0 12px}
+.accounts{display:flex;gap:12px;flex-wrap:wrap}
+.acct{flex:1 1 300px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.acct .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.acct .name{font-weight:600}
+.badge{font-size:12px;padding:1px 8px;border-radius:99px}
+.badge.free{background:#1d3325;color:var(--green)}
+.badge.paid{background:#332a1d;color:var(--yellow)}
+.badge.state-active{background:#1d3325;color:var(--green)}
+.bar{height:6px;background:#11141a;border-radius:4px;overflow:hidden;margin:8px 0 4px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--green))}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);cursor:pointer;user-select:none}
+th:hover{color:var(--text)}
+tr:hover td{background:#1a1e27}
+.mx{font-variant-numeric:tabular-nums;font-weight:600}
+.mx.free,.mx.low{color:var(--green)}.mx.mid{color:var(--yellow)}.mx.high{color:var(--red)}.mx.none{color:var(--muted);font-weight:400}
+input,select,textarea{background:#11141a;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font:inherit}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue)}
+#search{width:260px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+/* chat */
+#msgs{display:flex;flex-direction:column;gap:12px;min-height:120px;max-height:460px;overflow-y:auto;padding:4px 2px}
+.msg{padding:10px 14px;border-radius:10px;max-width:88%;white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:#24405c}
+.msg.assistant{align-self:flex-start;background:var(--panel2)}
+.msg.err{align-self:center;background:#33201e;color:#f0a49a;font-size:13px}
+.msg details{margin-top:6px;color:var(--muted);font-size:12px}
+.msg details summary{cursor:pointer}
+.meta{color:var(--muted);font-size:12px;margin-top:6px}
+.schedrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.schedrow code{background:#11141a;border-radius:4px;padding:1px 6px}
+.schedrow input[type=date]{width:160px}
+.schedoff{background:#2a2f3a;color:var(--muted)}
+.reward-note{margin:0 0 12px;max-width:85ch}
+.reward-table td{white-space:normal;vertical-align:top}
+.reward-table td:first-child{min-width:180px;overflow-wrap:anywhere}
+.reward-table details{margin-top:6px;font-size:12px;color:var(--muted)}
+.reward-table summary{cursor:pointer}
+.reward-table ul{padding-left:18px;margin:6px 0}
+.reward-table button{margin-top:6px;padding:5px 10px;font-size:12px}
+.service-table td{white-space:normal;vertical-align:middle}
+.service-actions{display:flex;gap:6px;flex-wrap:wrap}
+.service-actions button{padding:5px 10px;font-size:12px}
+.service-log{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#11141a;padding:12px}
+.service-log pre{margin:8px 0 0;max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 Consolas,monospace;color:var(--muted)}
+.msg pre{background:#11141a;border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;margin:6px 0}
+.msg code{background:#11141a;border-radius:4px;padding:1px 5px;font-size:13px;font-family:Consolas,monospace}
+.msg pre code{background:none;padding:0}
+#chatbar{display:flex;gap:10px;margin-top:12px}
+#chatbar textarea{flex:1;resize:vertical;min-height:64px}
+button{background:var(--blue);border:0;color:#fff;border-radius:8px;padding:8px 18px;font:inherit;cursor:pointer}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+button:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>WorkBuddy 控制台</h1>
+  <span id="health" class="pill">检测中…</span>
+  <span class="muted" id="updated"></span>
+  <span class="muted" style="margin-left:auto">本地代理 <code id="gurl"></code></span>
+</header>
+
+<div class="card">
+  <h2>后台服务</h2>
+  <p class="muted" style="margin:0 0 12px">关闭网页后服务继续运行。停止全部会关闭网关、调度器和控制台；已有的系统计划任务独立运行。</p>
+  <div class="toolbar">
+    <button id="services-start" type="button">启动全部</button>
+    <button id="services-stop" class="ghost" type="button">停止全部</button>
+    <button id="services-manager-log" class="ghost" type="button">管理器日志</button>
+    <span id="services-message" class="muted" role="status" aria-live="polite"></span>
+  </div>
+  <div id="services-list" aria-live="polite"><span class="muted">正在读取后台状态…</span></div>
+  <div id="service-log" class="service-log" hidden><div class="row"><span id="service-log-title"></span> <button id="service-log-close" class="ghost" type="button">关闭日志</button></div><pre id="service-log-text"></pre></div>
+</div>
+
+<div class="card"><h2>账号池</h2><div class="accounts" id="accounts">加载中…</div></div>
+
+<div class="card">
+  <h2>账号调度 <span class="muted" style="font-weight:400">（先到期的先用，烧完自动切下一个；到期时间优先自动获取，取不到再手填）</span></h2>
+  <div id="sched"><span class="muted">加载中…</span></div>
+  <div class="toolbar" style="margin-top:10px;margin-bottom:0">
+    <button id="schesave" type="button">保存到期时间</button>
+    <span class="muted" id="schedmsg"></span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>国际站活跃奖励</h2>
+  <p class="muted reward-note">个人 Free 参考 30 积分/天，Pro 参考 50 积分/天；Team 不参与。需在官方客户端正常使用，通常次日由服务端发放。此处核对积分包记录，具体资格和发放以 <a href="https://intl.cloud.tencent.com/zh/document/product/1316/84378" target="_blank" rel="noopener noreferrer" style="color:var(--blue)">官方规则</a> 为准。</p>
+  <div class="toolbar"><button id="rewardrefresh" type="button" class="ghost">核对奖励明细</button><span id="rewardmsg" class="muted" role="status" aria-live="polite"></span></div>
+  <div id="rewards"><span class="muted">奖励记录加载中…</span></div>
+</div>
+
+<div class="card">
+  <h2>模型与积分倍率 <span class="muted" style="font-weight:400">（点击表头排序，倍率越低越省积分）</span></h2>
+  <div class="toolbar"><input id="search" placeholder="搜索模型…"><span class="muted" id="mcount"></span></div>
+  <div style="overflow-x:auto"><table id="mtable">
+    <thead><tr>
+      <th data-k="id">模型</th><th data-k="name">上游名称</th><th data-k="cn">国内倍率</th>
+      <th data-k="intl">国际倍率</th><th data-k="ctx">上下文</th><th data-k="cost">实测</th><th data-k="avail">可用账号</th>
+    </tr></thead><tbody></tbody>
+  </table></div>
+</div>
+
+<div class="card">
+  <h2>Playground <span class="muted" style="font-weight:400">（流式输出，直接消耗账号积分）</span></h2>
+  <div class="toolbar">
+    <select id="model"></select>
+    <input id="sysprompt" placeholder="System 提示词（可选）" style="flex:1">
+    <button class="ghost" id="clear">清空对话</button>
+  </div>
+  <div id="msgs"><div class="muted">选个模型，发一条消息试试。</div></div>
+  <div id="chatbar">
+    <textarea id="prompt" placeholder="输入消息，Ctrl+Enter 发送"></textarea>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button id="send">发送</button><button class="ghost" id="stop" disabled>停止</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+let DATA=null, sortKey='cn', sortAsc=true, history=[], ctrl=null;
+
+const fmtTime = ts => ts ? new Date(ts*1000).toLocaleString('zh-CN',{hour12:false}) : '-';
+const esc = s => (s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rich = s => esc(s)
+  .replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g, (m,c)=>`<pre><code>${c.replace(/\n$/,'')}</code></pre>`)
+  .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+  .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+
+function mxClass(v){ if(!v||v==='-')return 'none'; if(v==='免费')return 'free';
+  const x=parseFloat(v); if(isNaN(x))return 'none';
+  if(x===0)return 'free'; if(x<=0.2)return 'low'; if(x<=0.8)return 'mid'; return 'high'; }
+function fmtCtx(m){ if(!m.maxInputTokens)return '-'; return (m.maxInputTokens>=10000? Math.round(m.maxInputTokens/1000)+'k' : m.maxInputTokens) + (m.maxOutputTokens? ' / '+Math.round(m.maxOutputTokens/1000)+'k':''); }
+
+function quotaView(a){
+  const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null;
+  const total=number(a.quotaTotal),remaining=number(a.quotaRemaining);
+  const used=number(a.quotaUsed)??(total!==null&&remaining!==null?Math.max(0,total-remaining):null);
+  const known=a.quotaKnown===true;
+  return {percent:known&&total>0&&used!==null?Math.max(0,Math.min(100,used/total*100)):0,
+          total:total===null?'?':String(total),
+          remaining:known&&remaining!==null?remaining.toFixed(2):'?',
+          used:known&&used!==null?used.toFixed(2):'?'};
+}
+
+function render(){
+  const d=DATA; if(!d)return;
+  const h=d.health||{};
+  const el=document.getElementById('health');
+  el.textContent = h.status==='healthy' ? `网关运行中 · ${h.model_count??'?'} 模型 · v${h.version||'?'}` : '网关未启动';
+  el.className = 'pill ' + (h.status==='healthy'?'ok':'down');
+  document.getElementById('updated').textContent = '数据更新于 ' + (d.updatedAt? new Date(d.updatedAt*1000).toLocaleTimeString('zh-CN',{hour12:false}) : '-');
+  document.getElementById('gurl').textContent = d.chatUrl;
+
+  document.getElementById('accounts').innerHTML = d.accounts.map(a=>{
+    const quota=quotaView(a);
+    const stateMap={active:['state-active','可用'],parked:['schedoff','排队中'],pending:['schedoff','等待网关加载'],cooldown:['','冷却中'],exhausted:['','额度耗尽'],invalid:['','失效']};
+    const st=a.duplicateOf?['schedoff','重复登录']:stateMap[a.state]||['',a.state||'未知'];
+    return `<div class="acct">
+      <div class="row"><span class="name">${esc(a.nickname||a.uid)}</span><span class="badge ${st[0]}">${st[1]}</span></div>
+      <div class="row"><span class="muted">${a.edition==='intl'?'国际站':'国内站'} · ${esc(a.planLabel||'')}</span>
+      <span class="badge ${a.isPaidUser?'paid':'free'}">${a.isPaidUser?'付费':'免费'}</span></div>
+      <div class="bar"><i style="width:${quota.percent}%"></i></div>
+      <div class="row"><span>剩余 <b>${quota.remaining}</b> / ${quota.total}</span><span class="muted">已用 ${quota.used}</span></div>
+      ${a.duplicateOf?`<div class="muted" style="font-size:12px" title="${esc(a.duplicateOf)}">同一账号的重复登录，余额共享</div>`:''}
+      ${a.authHealth?.status==='needs_login'||a.authHealth?.status==='retry_later'?`<div class="muted" role="status">${esc(a.authHealth.message)}${a.authHealth.status==='needs_login'?' · 请运行 '+(a.edition==='intl'?'login-intl.bat':'login-cn.bat'):''}</div>`:''}
+      <div class="muted" style="font-size:12px">Token 到期：${fmtTime(a.tokenExpiresAt)} · 免费模型 ${a.freeModels??'-'}</div>
+    </div>`;
+  }).join('') || '<span class="muted">未找到账号数据</span>';
+
+  const cnv=m=>m.cnFree==='是'?'免费':(m.cnMultiplier||'-');
+  const rows=d.models.map(m=>({...m,cn:cnv(m),intl:m.intlMultiplier||'-',avail:m.availableAccounts??'-'}));
+  const val=r=>{ const k=sortKey;
+    if(k==='cn'||k==='intl'){const v=r[k]; if(v==='免费')return -1; const x=parseFloat(v); return isNaN(x)?1e9:x;}
+    if(k==='ctx')return r.maxInputTokens||0;
+    if(k==='cost'){const s=Object.values(r.modelStates||{});return s.filter(x=>x.costClass==='free').length;}
+    return typeof r[k]==='string'? r[k].toLowerCase() : (r[k]??''); };
+  rows.sort((a,b)=>{const x=val(a),y=val(b);const c=x<y?-1:x>y?1:0;return sortAsc?c:-c;});
+
+  document.querySelector('#mtable tbody').innerHTML = rows.map(r=>`<tr>
+    <td><code>${esc(r.id)}</code></td><td class="muted">${esc(r.name||'-')}</td>
+    <td class="mx ${mxClass(r.cn)}">${esc(r.cn)}</td><td class="mx ${mxClass(r.intl)}">${esc(r.intl)}</td>
+    <td class="muted">${fmtCtx(r)}</td>
+    <td>${(Object.entries(r.modelStates||{}).length? Object.entries(r.modelStates).map(([k,v])=>`<span class="badge ${v.costClass==='free'?'free':'paid'}">${v.costClass==='free'?'免费':'收费'}</span>`).join(' '):'<span class="muted">未实测</span>')}</td>
+    <td class="muted">${r.avail}</td></tr>`).join('');
+  document.getElementById('mcount').textContent = `共 ${rows.length} 个模型`;
+
+  const sel=document.getElementById('model');
+  if(sel.options.length!==d.models.length){
+    const prev=sel.value;
+    const rank=m=>{const v=cnv(m); if(v==='免费')return -1; const x=parseFloat(v); return isNaN(x)?1e9:x;};
+    [...d.models].sort((a,b)=>rank(a)-rank(b)||a.id.localeCompare(b.id)).forEach(m=>{
+      const cn=cnv(m); const tag=cn!=='-'?`（国内 ${cn}）`:'';
+      sel.insertAdjacentHTML('beforeend',`<option value="${esc(m.id)}">${esc(m.id)} ${esc(tag)}</option>`);
+    });
+    if(prev)sel.value=prev;
+  }
+
+  renderSched(d);
+}
+
+let lastSchedSig='';
+function activityBadges(isIntl,ci,tv){
+  if(isIntl)return {checkin:'<span class="muted" style="font-size:11px">国内签到不适用</span>',
+                    travel:'<span class="muted" style="font-size:11px">国内旅行不适用</span>'};
+  const checkin = !ci ? '' : ci.skipped
+    ? `<span class="muted" style="font-size:11px" title="${esc(ci.message)}">签到不适用</span>`
+    : ci.ok
+      ? `<span class="badge ${ci.already?'schedoff':'free'}" style="font-size:11px" title="${esc(ci.message)}">${ci.already?'今日已签':'今日已签✓'}</span>`
+      : `<span class="badge paid" style="font-size:11px" title="${esc(ci.message)}">签到失败</span>`;
+  const travel = !tv ? '' : tv.action==='error'
+    ? `<span class="badge paid" style="font-size:11px" title="${esc(tv.message)}">旅行异常</span>`
+    : tv.reward>0
+      ? `<span class="badge free" style="font-size:11px" title="${esc(tv.message)}">旅行+${tv.reward}</span>`
+      : `<span class="muted" style="font-size:11px" title="${esc(tv.message)}">${esc((tv.message||'').slice(0,12))}</span>`;
+  return {checkin,travel};
+}
+function renderSched(d){
+  const box=document.getElementById('sched'); if(!box)return;
+  const sc=d.schedule||{accounts:[],authDir:[],poolDir:[]};
+  const byFile={}; (sc.accounts||[]).forEach(a=>byFile[a.file]=a);
+  const all=[...new Set([...(sc.authDir||[]),...(sc.poolDir||[]),...Object.keys(byFile)])];
+  const sig=JSON.stringify([all,sc.authDir,sc.accounts.map(a=>[a.file,a.expires]),sc.state?.policy,
+                           sc.accountSites,sc.checkin,sc.travel,d.accounts.map(a=>[a.path,a.quotaRemaining])]);
+  if(sig===lastSchedSig)return;
+  // 保留未保存的输入与焦点，避免 5 秒刷新打断填写
+  const unsaved={}; box.querySelectorAll('input[type=date]').forEach(i=>unsaved[i.dataset.file]=i.value);
+  const focused=document.activeElement && box.contains(document.activeElement);
+  if(focused)return;
+  const quota=f=>{const a=(d.accounts||[]).find(x=>(x.path||'').split(/[\\/]/).pop()===f);
+    return a&&a.quotaKnown? (a.quotaRemaining??0).toFixed(0):'?';};
+  box.innerHTML = all.map(f=>{
+    const a=byFile[f]||{};
+    const isActive=(sc.authDir||[]).includes(f);
+    const auto=(sc.autoExpires||{})[f]||{};
+    const eff=a.expires || auto.expires || '';
+    const srcBadge = a.expires ? '<span class="badge free" style="font-size:11px">手填</span>'
+      : auto.expires ? '<span class="badge free" style="font-size:11px">自动</span>'
+      : (auto.checkedAt ? '<span class="muted" style="font-size:11px">官方未返回</span>' : '');
+    const tl=(auto.tranches||[]);
+    const tlTip = tl.length ? `共 ${tl.length} 笔待烧：` + tl.slice(0,8).map(t=>`${t.expiry.slice(5)}×${Math.round(t.remain)}`).join('、') + (tl.length>8?' …':'') : '官方未返回到期明细';
+    const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
+    const ci=(sc.checkin&&sc.checkin.date===today&&sc.checkin.results[f])||null;
+    const tv=(sc.travel&&sc.travel.results[f])||null;
+    const edition=sc.accountSites?.[f]||(d.accounts||[]).find(x=>(x.path||'').split(/[\\/]/).pop()===f)?.edition;
+    const badges=activityBadges(edition==='intl',ci,tv);
+    return `<div class="schedrow">
+      <code>${esc(f)}</code>
+      <span class="badge ${isActive?'state-active':'schedoff'}">${isActive?'启用':'停用'}</span>
+      <span class="muted">剩余 ${quota(f)}</span>
+      <input type="date" data-file="${esc(f)}" value="${esc(unsaved[f] ?? eff)}" title="积分到期时间：留空则使用自动获取的日期">
+      <span class="muted" style="font-size:12px">到期</span>${srcBadge}${badges.checkin}${badges.travel}
+    </div>`;
+  }).join('') || '<span class="muted">暂无凭据文件（登录新账号后会自动出现）</span>';
+  const pol=sc.state?.policy;
+  if(pol){ box.insertAdjacentHTML('beforeend',`<div class="muted" style="margin-top:8px;font-size:12px">当前策略：${esc(pol)}（更新于 ${sc.state?.checkedAt? new Date(sc.state.checkedAt*1000).toLocaleTimeString('zh-CN',{hour12:false}):'-'})</div>`); }
+  lastSchedSig=sig;
+}
+
+let servicesClosing=false;
+async function refresh(){ if(servicesClosing)return;try{ DATA=await (await fetch('/api/data')).json(); render(); }catch(e){
+  document.getElementById('health').textContent='面板服务异常: '+e; document.getElementById('health').className='pill down'; } }
+setInterval(refresh,5000); refresh();
+
+function rewardStatus(account){
+  return ({awaiting_data:'等待首次核对',observing:'尚未发现明确的奖励记录',
+           awaiting_settlement:'本人已记录使用，待次日核对',not_confirmed:'尚未确认到账',
+           query_failed:'查询失败，保留历史记录',reward_found:'已发现奖励类型的积分包'})[account.status]||'状态未知';
+}
+function renderRewards(data){
+  const accounts=data.accounts||[];
+  const expanded=new Set([...document.querySelectorAll('#rewards details[open]')].map(el=>el.dataset.file));
+  const category={daily_activity:'每日活跃奖励',subscription:'订阅额度',welcome_or_trial:'新用户或试用',unclassified:'来源未确认'};
+  const amount=v=>typeof v==='number'&&Number.isFinite(v)?v.toFixed(2):'?';
+  const recordTime=v=>v?fmtTime(v/1000):'时间未提供';
+  document.getElementById('rewards').innerHTML=accounts.length?`<div style="overflow-x:auto"><table class="reward-table"><thead><tr><th>国际账号</th><th>核对状态与积分包</th><th>最近成功查询</th></tr></thead><tbody>${accounts.map(a=>`<tr>
+    <td>${esc(a.nickname||a.file)}<br><button class="ghost rewardmark" type="button" data-file="${esc(a.file)}" title="仅保存本地备注，不代表官方已认定活跃">记录已使用客户端</button></td>
+    <td>${esc(rewardStatus(a))}${a.unclassifiedNewRecords?`<div class="muted">新增 ${a.unclassifiedNewRecords} 笔来源未确认的记录</div>`:''}
+      <details data-file="${esc(a.file)}" ${expanded.has(a.file)?'open':''}><summary>积分包与奖励历史</summary><div>“记录使用”仅为本人备注；普通聊天成功不代表奖励到账。</div>
+        <ul>${(a.records||[]).map(r=>`<li>${esc(category[r.category]||'来源未确认')} · ${esc(r.name)} · 总额 ${amount(r.amount)} / 剩余 ${amount(r.remaining)} · 服务端记录时间 ${esc(recordTime(r.issuedAt))}${r.initial?'（首次核对已有）':'（跟踪后发现）'}</li>`).join('')||'<li>尚无可核对的明细</li>'}</ul>
+        <div>当前接口可能不包含已过期或已用尽的历史积分包。</div>
+      </details></td><td>${esc(fmtTime(a.lastCheckedAt))}</td></tr>`).join('')}</tbody></table></div>`:'<span class="muted">添加国际账号后可核对奖励明细。</span>';
+  document.querySelectorAll('.rewardmark').forEach(button=>button.onclick=()=>updateRewards('/api/rewards/mark',{file:button.dataset.file}));
+}
+let rewardBusy=false;
+async function loadRewards(){
+  if(rewardBusy||servicesClosing)return;
+  try{
+    const response=await fetch('/api/rewards');
+    if(response.status===404){document.getElementById('rewardmsg').textContent='请重启控制台以加载奖励核对功能。';return;}
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    renderRewards(await response.json());
+  }catch(error){document.getElementById('rewardmsg').textContent='读取奖励记录失败：'+error.message;}
+}
+async function updateRewards(url,body){
+  if(rewardBusy)return;
+  rewardBusy=true;document.getElementById('rewardrefresh').disabled=true;
+  document.getElementById('rewardmsg').textContent=url.endsWith('/refresh')?'正在只读查询积分包…':'正在记录…';
+  try{
+    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(response.status===404)throw new Error('请重启控制台以加载新功能');
+    const data=await response.json();if(!response.ok)throw new Error(data.error?.message||'HTTP '+response.status);
+    renderRewards(data);document.getElementById('rewardmsg').textContent=url.endsWith('/refresh')?'核对结束，到账状态见下表。':'已保存本地备注，通常次日再核对。';
+  }catch(error){document.getElementById('rewardmsg').textContent=error.message;}
+  finally{rewardBusy=false;document.getElementById('rewardrefresh').disabled=false;}
+}
+document.getElementById('rewardrefresh').onclick=()=>updateRewards('/api/rewards/refresh',{});
+setInterval(loadRewards,5000);loadRewards();
+
+let serviceBusy=false,serviceReconnect=false;
+function serviceRow(service){
+  const active=service.state==='running',external=service.state==='external';
+  const label=active?(service.ready?'运行中':'启动中'):external?'旧入口或其他程序运行中':'已停止';
+  let actions=`<button class="ghost" type="button" data-log="${esc(service.id)}">日志</button>`;
+  if(service.id==='dashboard'){
+    actions=`<button class="ghost" type="button" data-action="restart" data-service="dashboard">重启控制台</button>`+actions;
+  }else{
+    actions=`<button class="ghost" type="button" data-action="start" data-service="${esc(service.id)}" ${active||external?'disabled':''}>启动</button>
+      <button class="ghost" type="button" data-action="stop" data-service="${esc(service.id)}" ${active?'':'disabled'}>停止</button>
+      <button class="ghost" type="button" data-action="restart" data-service="${esc(service.id)}" ${active?'':'disabled'}>重启</button>`+actions;
+  }
+  return `<tr><td>${esc(service.label)}<div class="muted" style="font-size:12px">${service.port?'127.0.0.1:'+service.port:'账号到期与活动调度'}</div></td>
+    <td><span class="badge ${active?'state-active':'schedoff'}">${esc(label)}</span>${service.pid?` <span class="muted" style="font-size:12px">PID ${service.pid}</span>`:''}
+      ${service.error?`<div class="muted">${esc(service.error)}</div>`:''}</td><td><div class="service-actions">${actions}</div></td></tr>`;
+}
+function renderServices(data){
+  document.getElementById('services-list').innerHTML=`<div style="overflow-x:auto"><table class="service-table"><thead><tr><th>服务</th><th>状态</th><th>操作</th></tr></thead><tbody>${(data.services||[]).map(serviceRow).join('')}</tbody></table></div>`;
+  document.querySelectorAll('#services-list [data-action]').forEach(button=>button.onclick=()=>controlServices(button.dataset.action,button.dataset.service));
+  document.querySelectorAll('#services-list [data-log]').forEach(button=>button.onclick=()=>showServiceLog(button.dataset.log));
+  if(data.lastError)document.getElementById('services-message').textContent=data.lastError;
+}
+async function loadServices(){
+  if(serviceBusy||servicesClosing)return;
+  try{
+    const response=await fetch('/api/services');
+    if(response.status===404){document.getElementById('services-message').textContent='请关闭旧控制台窗口，再双击 start-all.vbs 加载后台管理。';return;}
+    const data=await response.json();if(!response.ok)throw new Error(data.error?.message||'读取失败');
+    renderServices(data);
+    if(serviceReconnect){serviceReconnect=false;document.getElementById('services-message').textContent='控制台已重新连接。';}
+  }catch(error){document.getElementById('services-message').textContent=serviceReconnect?'控制台正在重启，稍后自动连接…':'暂时无法读取服务状态。';}
+}
+async function controlServices(action,service){
+  if(serviceBusy)return;
+  serviceBusy=true;document.getElementById('services-message').textContent='正在执行，请稍候…';
+  document.querySelectorAll('#services-list [data-action],#services-start,#services-stop').forEach(button=>button.disabled=true);
+  try{
+    const response=await fetch('/api/services/action',{method:'POST',headers:{'Content-Type':'application/json','X-WorkBuddy-Control':'1'},body:JSON.stringify({action,service})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error?.message||'操作失败');
+    if(data.closing){servicesClosing=true;document.getElementById('services-message').textContent='后台服务正在停止。再次使用时双击 start-all.vbs。';document.getElementById('services-list').innerHTML='<p class="muted">正在关闭三个常驻服务，此页面将停止更新。再次使用时双击 start-all.vbs。</p>';return;}
+    if(data.restarting){serviceReconnect=true;document.getElementById('services-message').textContent='控制台正在重启，稍后自动连接…';}
+    else{renderServices(data);document.getElementById('services-message').textContent=data.lastError||'操作已完成。';}
+  }catch(error){document.getElementById('services-message').textContent=error.message;}
+  finally{serviceBusy=false;document.getElementById('services-start').disabled=servicesClosing;document.getElementById('services-stop').disabled=servicesClosing;}
+}
+async function showServiceLog(service){
+  document.getElementById('service-log').hidden=false;
+  document.getElementById('service-log-title').textContent='最近日志（最多 200 行）';
+  document.getElementById('service-log-text').textContent='正在读取…';
+  try{
+    const response=await fetch('/api/services/logs?service='+encodeURIComponent(service));
+    const data=await response.json();if(!response.ok)throw new Error(data.error?.message||'读取失败');
+    document.getElementById('service-log-text').textContent=data.text||'暂无日志。';
+  }catch(error){document.getElementById('service-log-text').textContent=error.message;}
+}
+document.getElementById('services-start').onclick=()=>controlServices('start','all');
+document.getElementById('services-stop').onclick=()=>controlServices('stop','all');
+document.getElementById('services-manager-log').onclick=()=>showServiceLog('manager');
+document.getElementById('service-log-close').onclick=()=>{document.getElementById('service-log').hidden=true;};
+setInterval(loadServices,5000);loadServices();
+
+document.querySelector('#mtable thead').onclick=e=>{const k=e.target.dataset?.k; if(!k)return;
+  if(k===sortKey)sortAsc=!sortAsc; else{sortKey=k;sortAsc=true;} render();};
+document.getElementById('search').oninput=e=>{ const q=e.target.value.toLowerCase();
+  document.querySelectorAll('#mtable tbody tr').forEach(tr=>tr.style.display = tr.textContent.toLowerCase().includes(q)?'':'none'); };
+
+/* chat */
+const msgs=document.getElementById('msgs'), promptEl=document.getElementById('prompt');
+function addMsg(cls,text){ const d=document.createElement('div'); d.className='msg '+cls; d.innerHTML=esc(text); msgs.appendChild(d); msgs.scrollTop=1e9; return d; }
+async function send(){
+  const text=promptEl.value.trim(); if(!text||ctrl)return;
+  if(!history.length) msgs.innerHTML='';
+  history.push({role:'user',content:text}); addMsg('user',text); promptEl.value='';
+  const um=document.createElement('div'); um.className='msg assistant'; um.innerHTML='<span class="muted">思考中…</span>';
+  msgs.appendChild(um); msgs.scrollTop=1e9;
+  const bodyEl=document.createElement('div'); um.textContent=''; um.appendChild(bodyEl);
+  const think=document.createElement('details'); think.innerHTML='<summary>思考过程</summary><div class="muted"></div>';
+  const thinkBody=think.querySelector('div'); const meta=document.createElement('div'); meta.className='meta';
+  const sys=document.getElementById('sysprompt').value.trim();
+  const messages=[...(sys?[{role:'system',content:sys}]:[]),...history];
+  ctrl=new AbortController(); document.getElementById('stop').disabled=false;
+  document.getElementById('send').disabled=true;
+  let content='',reasoning='',completed=false;
+  try{
+    const res=await fetch(DATA.chatUrl,{method:'POST',signal:ctrl.signal,
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:document.getElementById('model').value,messages,stream:true})});
+    if(!res.ok){ throw new Error('HTTP '+res.status+' '+(await res.text()).slice(0,200)); }
+    const reader=res.body.getReader(); const dec=new TextDecoder(); let buf='';
+    while(true){ const{done,value}=await reader.read(); if(done)break; buf+=dec.decode(value,{stream:true});
+      buf=buf.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+      let i; while((i=buf.indexOf('\n\n'))>=0){ const chunk=buf.slice(0,i); buf=buf.slice(i+2);
+        for(const line of chunk.split('\n')){ if(!line.startsWith('data: '))continue;
+          const payload=line.slice(6).trim(); if(payload==='[DONE]'){completed=true;continue;}
+          let j; try{ j=JSON.parse(payload); }catch(_){continue;}
+          if(j.error)throw new Error(j.error.message||'上游返回错误');
+            const dl=j.choices?.[0]?.delta||{};
+            if(dl.reasoning_content){reasoning+=dl.reasoning_content; thinkBody.textContent=reasoning; um.contains(think)||um.prepend(think);}
+            if(dl.content){content+=dl.content; bodyEl.innerHTML=rich(content);}
+            if(j.usage){const u=j.usage; meta.textContent=`消耗 ${u.credit??'?'} 积分 · 输入 ${u.prompt_tokens??'?'} / 输出 ${u.completion_tokens??'?'} tokens`; }
+        } }
+      msgs.scrollTop=1e9;
+    }
+    if(!completed)throw new Error('响应提前断开，已保留收到的内容，请重试');
+  }catch(e){
+    if(e.name==='AbortError'){meta.textContent='已停止';}
+    else{meta.textContent='调用失败：'+e.message;meta.classList.add('err');}
+    if(!content&&!reasoning){history.pop();promptEl.value=text;bodyEl.textContent='未收到回复';}
+  }
+  if(content){history.push({role:'assistant',content}); bodyEl.innerHTML=rich(content);}
+  um.contains(meta)||um.appendChild(meta); msgs.scrollTop=1e9;
+  ctrl=null; document.getElementById('stop').disabled=true; document.getElementById('send').disabled=false;
+}
+document.getElementById('send').onclick=send;
+document.getElementById('stop').onclick=()=>ctrl?.abort();
+document.getElementById('clear').onclick=()=>{history=[];msgs.innerHTML='<div class="muted">已清空，开新对话。</div>';};
+promptEl.onkeydown=e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send();} };
+
+document.getElementById('schesave').onclick=async()=>{
+  const msg=document.getElementById('schedmsg');
+  const accounts=[...document.querySelectorAll('#sched input[type=date]')]
+    .map(i=>({file:i.dataset.file,expires:i.value}));
+  try{
+    const r=await fetch('/api/schedule',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({accounts})});
+    const j=await r.json();
+    msg.textContent = j.ok ? `已保存 ${j.saved} 项，调度器 30 秒内生效` : ('保存失败：'+(j.error?.message||r.status));
+  }catch(e){ msg.textContent='保存失败：'+e.message; }
+  refresh();
+};
+</script>
+</body>
+</html>
